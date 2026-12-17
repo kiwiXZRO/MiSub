@@ -66,19 +66,15 @@ export function convertClashProxyToUrl(proxy) {
             const userInfo = base64Encode(`${proxy.cipher}:${proxy.password}`);
             let url = `ss://${userInfo}@${uriServer}:${port}`;
             if (proxy.plugin) {
-                const params = [];
-                params.push(`plugin=${encodeURIComponent(proxy.plugin)}`);
-                const pluginOpts = proxy['plugin-opts'];
-                if (pluginOpts) {
-                    if (pluginOpts.enabled !== undefined)
-                        params.push(`enabled=${pluginOpts.enabled}`);
-                    if (pluginOpts.padding !== undefined)
-                        params.push(`padding=${pluginOpts.padding}`);
-                    if (pluginOpts.mode) params.push(`obfs=${encodeURIComponent(pluginOpts.mode)}`);
-                    if (pluginOpts.host)
-                        params.push(`obfs-host=${encodeURIComponent(pluginOpts.host)}`);
+                const pluginOpts = proxy['plugin-opts'] || {};
+                const optParts = [];
+                for (const key of ['host', 'password', 'version', 'mode', 'path', 'tls', 'mux', 'enabled', 'padding']) {
+                    if (pluginOpts[key] !== undefined && pluginOpts[key] !== null && pluginOpts[key] !== '') {
+                        optParts.push(`${key}=${pluginOpts[key]}`);
+                    }
                 }
-                if (params.length > 0) url += `?${params.join('&')}`;
+                const pluginValue = [proxy.plugin, ...optParts].join(';');
+                url += `?plugin=${encodeURIComponent(pluginValue)}`;
             }
             return `${url}#${encodeURIComponent(name)}`;
         }

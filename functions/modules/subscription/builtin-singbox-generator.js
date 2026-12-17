@@ -62,6 +62,22 @@ function buildOutbound(proxy) {
         // `transport` 仅属于 V2Ray 传输协议，SFA 会严格拒绝它。
         const plugin = proxy.plugin || '';
         const opts = proxy['plugin-opts'] || proxy.pluginOpts || {};
+        if (plugin === 'shadow-tls') {
+            const shadowTag = `${tag}-shadowtls`;
+            outbound.detour = shadowTag;
+            delete outbound.server;
+            delete outbound.server_port;
+            const shadowOutbound = {
+                tag: shadowTag,
+                type: 'shadowtls',
+                server,
+                server_port: port,
+                version: Number.parseInt(String(opts.version ?? 3), 10) || 3,
+                password: opts.password || '',
+                tls: { enabled: true, server_name: opts.host || server },
+            };
+            return [outbound, shadowOutbound];
+        }
         if (plugin === 'v2ray-plugin' || opts.mode === 'websocket') {
             outbound.plugin = 'v2ray-plugin';
             const pluginOptions = ['mode=websocket'];
@@ -288,14 +304,15 @@ export function generateBuiltinSingboxConfig(nodeList, options = {}) {
         const baseName = sanitizeName(clashProxy.name);
         clashProxy.name = getUniqueName(baseName, usedNames);
 
-        const outbound = buildOutbound(clashProxy);
-        if (outbound) {
-            outbounds.push(outbound);
-            nodeEntries.push({ tag: outbound.tag, outbound });
+        const built = buildOutbound(clashProxy);
+        if (built) {
+            const list = Array.isArray(built) ? built : [built];
+            outbounds.push(...list);
+            nodeEntries.push({ tag: list[0].tag, outbound: list[0] });
         }
     }
 
-    const proxyOutboundTags = outbounds.map((item) => item.tag);
+    const proxyOutboundTags = nodeEntries.map((item) => item.tag);
     if (outbounds.length === 0) {
         outbounds.push({ tag: 'DIRECT', type: 'direct' });
     }

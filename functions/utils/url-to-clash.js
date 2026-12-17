@@ -560,6 +560,10 @@ function parseVmessUrl(url) {
  * 格式: plugin-name;opt1=val1;opt2=val2
  */
 function normalizeSsPluginOption(key, value) {
+    if (key === 'version') {
+        const num = Number.parseInt(String(value), 10);
+        return Number.isFinite(num) ? num : value;
+    }
     if (key === 'mux') {
         if (value === '1' || value === 'true') return true;
         if (value === '0' || value === 'false') return false;
